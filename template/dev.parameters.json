@@ -1,0 +1,9 @@
+{
+   "parameters": {
+    "rgName": { "value": "test_sentinel_group" },
+    "location": { "value": "southeastasia" },
+    "logAnalyticsWorkspaceName": { "value": "TestWorkSpace" },
+    "lawName": { "value": "TestWorkSpace" },
+    "dailyQuota": { "value": 10 }
+  }
+}

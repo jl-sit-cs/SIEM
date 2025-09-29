@@ -1,0 +1,137 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.37.4.10188",
+      "templateHash": "5068700322733844658"
+    }
+  },
+  "parameters": {
+    "dailyQuota": {
+      "type": "int"
+    },
+    "lawName": {
+      "type": "string"
+    },
+    "rgName": {
+      "type": "string"
+    }
+  },
+  "variables": {
+    "rg": {}
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2022-09-01",
+      "name": "sentinelDeployment",
+      "resourceGroup": "[parameters('rgName')]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "dailyQuota": {
+            "value": "[parameters('dailyQuota')]"
+          },
+          "lawName": {
+            "value": "[parameters('lawName')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.37.4.10188",
+              "templateHash": "5115663699536711816"
+            }
+          },
+          "parameters": {
+            "dailyQuota": {
+              "type": "int"
+            },
+            "lawName": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.OperationalInsights/workspaces",
+              "apiVersion": "2023-09-01",
+              "name": "[parameters('lawName')]",
+              "location": "[resourceGroup().location]",
+              "properties": {
+                "sku": {
+                  "name": "PerGB2018"
+                },
+                "retentionInDays": 90,
+                "workspaceCapping": {
+                  "dailyQuotaGb": "[if(equals(parameters('dailyQuota'), 0), null(), parameters('dailyQuota'))]"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.SecurityInsights/onboardingStates",
+              "apiVersion": "2024-09-01",
+              "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('lawName'))]",
+              "name": "default",
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName'))]"
+              ]
+            },
+            {
+              "type": "Microsoft.SecurityInsights/settings",
+              "apiVersion": "2023-02-01-preview",
+              "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('lawName'))]",
+              "name": "EntityAnalytics",
+              "kind": "EntityAnalytics",
+              "properties": {
+                "entityProviders": [
+                  "AzureActiveDirectory"
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName'))]",
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName')), 'Microsoft.SecurityInsights/onboardingStates', 'default')]"
+              ]
+            },
+            {
+              "type": "Microsoft.SecurityInsights/settings",
+              "apiVersion": "2023-02-01-preview",
+              "scope": "[format('Microsoft.OperationalInsights/workspaces/{0}', parameters('lawName'))]",
+              "name": "Ueba",
+              "kind": "Ueba",
+              "properties": {
+                "dataSources": [
+                  "AuditLogs",
+                  "AzureActivity",
+                  "SigninLogs",
+                  "SecurityEvent"
+                ]
+              },
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName')), 'Microsoft.SecurityInsights/settings', 'EntityAnalytics')]",
+                "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "logAnalyticsWorkspace": {
+              "type": "object",
+              "value": {
+                "name": "[parameters('lawName')]",
+                "id": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName'))]",
+                "location": "[reference(resourceId('Microsoft.OperationalInsights/workspaces', parameters('lawName')), '2023-09-01', 'full').location]"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

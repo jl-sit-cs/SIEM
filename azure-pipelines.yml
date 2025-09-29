@@ -1,0 +1,39 @@
+trigger:
+- main
+
+pool:
+  name: Default
+
+variables:
+  azureSubscription: 'test_connection'
+
+stages: 
+- stage: Build
+  jobs:
+  - job: BuildJob
+    steps:
+    - task: AzureCLI@2
+      inputs:
+        azureSubscription: 'test_connection'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az deployment group create \
+          --resource-group test_sentinel_group \
+          --template-file ./bicep/main.bicep \
+          --parameters @./template/dev.parameters.json
+      displayName: 'Build Step'
+
+- stage: Test
+  jobs:
+  - job: TestJob
+    steps:
+    - script: echo Testing...
+      displayName: 'Test Step'
+
+- stage: Deploy
+  jobs:
+  - job: DeployJob
+    steps:
+    - script: echo Deploying...
+      displayName: 'Deploy Step'
